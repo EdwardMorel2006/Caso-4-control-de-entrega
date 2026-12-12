@@ -1,1 +1,98 @@
+namespace examenFinal;
 
+public partial class Form1 : Form
+{
+    decimal precio;
+    int stock, minimo;
+    bool registrado;
+
+    public Form1()
+    {
+        InitializeComponent();
+
+        Text = "Control de inventario";
+        radioButton1.Text = "Entrada";
+        radioButton2.Text = "Salida";
+        radioButton2.Checked = true;
+
+        btnRegistrar.Click += (_, _) => Registrar();
+        btnAplicar.Click += (_, _) => Aplicar();
+        btnProducto.Click += (_, _) => Nuevo();
+        button4.Click += (_, _) => Close();
+    }
+
+    void Registrar()
+    {
+        errorProvider1.Clear();
+
+        bool ok = true;
+        ok &= Validar(txtCodigo, txtCodigo.Text.Length == 3, "Código de 3 dígitos");
+        ok &= Validar(textBox1, textBox1.Text.Trim() != "", "Ingrese el producto");
+        ok &= Validar(txtCosto, decimal.TryParse(txtCosto.Text, out precio) && precio > 0, "Costo mayor que 0");
+        ok &= Validar(txtExistencia, int.TryParse(txtExistencia.Text, out stock) && stock >= 0, "Existencia inválida");
+        ok &= Validar(txtMinimo, int.TryParse(txtMinimo.Text, out minimo) && minimo > 0, "Mínimo inválido");
+
+        if (!ok)
+        {
+            MessageBox.Show("Revise los campos marcados.");
+            return;
+        }
+
+        registrado = true;
+        txtCodigo.ReadOnly = textBox1.ReadOnly = txtCosto.ReadOnly =
+            txtExistencia.ReadOnly = txtMinimo.ReadOnly = true;
+
+        Actualizar();
+        MessageBox.Show("Producto registrado.");
+    }
+
+    void Aplicar()
+    {
+        if (!registrado ||
+            !int.TryParse(txtProducto.Text, out int cantidad) || cantidad <= 0 ||
+            (radioButton2.Checked && cantidad > stock))
+        {
+            errorProvider1.SetError(txtProducto, "Movimiento inválido");
+            MessageBox.Show("Revise el producto y el movimiento.");
+            return;
+        }
+
+        stock += radioButton1.Checked ? cantidad : -cantidad;
+        txtExistencia.Text = stock.ToString();
+        txtProducto.Clear();
+        Actualizar();
+
+        if (stock <= minimo)
+            MessageBox.Show("Debe reponer el producto.");
+    }
+
+    bool Validar(Control campo, bool correcto, string mensaje)
+    {
+        errorProvider1.SetError(campo, correcto ? "" : mensaje);
+        return correcto;
+    }
+
+    void Actualizar()
+    {
+        lblActual.Text = $"Existencia: {stock}   Valor: RD$ {stock * precio:N2}";
+    }
+
+    void Nuevo()
+    {
+        foreach (var caja in new[] { txtCodigo, textBox1, txtCosto,
+                     txtExistencia, txtMinimo, txtProducto })
+        {
+            caja.Clear();
+            caja.ReadOnly = false;
+            errorProvider1.SetError(caja, "");
+        }
+
+        registrado = false;
+        lblActual.Text = "";
+        radioButton2.Checked = true;
+    }
+
+    // Eventos que todavía están conectados en Form1.Designer.cs
+    void textBox5_TextChanged(object sender, EventArgs e) { }
+    void label6_Click(object sender, EventArgs e) { }
+}
